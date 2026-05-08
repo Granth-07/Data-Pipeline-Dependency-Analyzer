@@ -1,0 +1,27 @@
+{
+  "name": "Sales & ML Analytics Pipeline",
+  "nodes": [
+    { "id": "raw_sales",    "name": "Raw Sales Data",        "type": "source" },
+    { "id": "raw_events",   "name": "Raw Events Stream",     "type": "source" },
+    { "id": "raw_crm",      "name": "Raw CRM Data",          "type": "source" },
+    { "id": "clean_sales",  "name": "Cleaned Sales",         "type": "staging" },
+    { "id": "clean_events", "name": "Cleaned Events",        "type": "staging" },
+    { "id": "sales_kpis",   "name": "Sales KPI Aggregator",  "type": "aggregated" },
+    { "id": "user_segments","name": "User Segmentation",     "type": "aggregated" },
+    { "id": "churn_model",  "name": "Churn Prediction Model","type": "ml_input" },
+    { "id": "revenue_dash", "name": "Revenue Dashboard",     "type": "dashboard" },
+    { "id": "exec_report",  "name": "Executive Report",      "type": "dashboard" }
+  ],
+  "edges": [
+    { "source": "raw_sales",    "target": "clean_sales" },
+    { "source": "raw_events",   "target": "clean_events" },
+    { "source": "raw_crm",      "target": "clean_sales" },
+    { "source": "clean_sales",  "target": "sales_kpis" },
+    { "source": "clean_events", "target": "user_segments" },
+    { "source": "clean_events", "target": "churn_model" },
+    { "source": "sales_kpis",   "target": "revenue_dash" },
+    { "source": "sales_kpis",   "target": "exec_report" },
+    { "source": "user_segments","target": "churn_model" },
+    { "source": "user_segments","target": "revenue_dash" }
+  ]
+}
