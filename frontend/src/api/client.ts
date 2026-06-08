@@ -30,6 +30,7 @@ export const api = {
 
   analyzeLogs: async (file: File): Promise<NodeStats[]> => {
     const formData = new FormData();
+    
     formData.append('file', file);
     const { data } = await apiClient.post('/spark/analyze-logs', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },

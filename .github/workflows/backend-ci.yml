@@ -1,0 +1,93 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, "dev/**"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+
+jobs:
+  lint-and-test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pipeline_analyzer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pipeline_analyzer_test
+      APP_ENV: development
+      DEBUG: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Install dev/lint tools
+        run: pip install ruff pytest
+
+      - name: Lint with ruff
+        working-directory: backend
+        run: ruff check app/ --output-format=github
+
+      - name: Run Alembic migrations
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Run tests
+        working-directory: backend
+        # Gracefully skip if no tests exist yet
+        run: |
+          if [ -d "tests" ] && find tests -name "test_*.py" | grep -q .; then
+            pytest tests/ -v --tb=short
+          else
+            echo "No tests found — skipping pytest."
+          fi
+
+  validate-pipeline-schema:
+    name: Validate sample_pipeline.json
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON is well-formed
+        run: |
+          python3 -c "
+          import json, sys
+          with open('sample_pipeline.json') as f:
+              data = json.load(f)
+          assert 'name' in data, 'Missing: name'
+          assert 'nodes' in data, 'Missing: nodes'
+          assert 'edges' in data, 'Missing: edges'
+          assert len(data['nodes']) > 0, 'nodes must not be empty'
+          print(f\"✓ sample_pipeline.json is valid — {len(data['nodes'])} nodes, {len(data['edges'])} edges\")
+          "

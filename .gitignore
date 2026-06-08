@@ -24,6 +24,8 @@ env/
 
 # ── Alembic ──────────────────────────────────────────────────
 backend/pipeline.db
+backend/test_pipeline.db
+*.db
 
 # ── Node / Frontend ──────────────────────────────────────────
 frontend/node_modules/
